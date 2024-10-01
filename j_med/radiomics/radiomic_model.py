@@ -115,9 +115,9 @@ def clasify( main_df_val,main_df_train,y_cols,chosen_y_col,num_classes,K,to_disp
     X_train=main_df_train[selected_features]
     X_test=main_df_val[selected_features]
 
-    print(f"xxxx X_train \n {X_train.columns} \n Y_train \n {len(Y_train)} \n")
+    # print(f"xxxx X_train \n {X_train.columns} \n Y_train \n {len(Y_train)} \n")
+    # print(f"xxxx {X_train}\n")
     qq=np.unique(Y_train.to_numpy().astype(int))
-    print(f"qqqqqqq {qq}")
     # # print(f"yyyyyyyyy {Y_train.to_numpy().astype(int)}")
     ngb_cat = NGBClassifier(Dist=k_categorical(num_classes), verbose=True
                             ,Base=Base
@@ -185,9 +185,15 @@ def classify_full():
     #removing some unnamed columns
     main_df = main_df.loc[:, ~main_df.columns.str.contains('Unnamed', case=False)]
     main_df = main_df[main_df['lesion_num'] == 1000]
+    main_df["Deauville"]=(main_df["Deauville"].to_numpy()>3).astype(int)
+    main_df =  main_df.dropna()
+
     # Get first 20 percent of rows
-    main_df_val = main_df.head(int(len(main_df) * 0.2))
-    main_df_train = main_df.tail(int(len(main_df) * 0.8))
+
+    main_df_train = main_df.head(int(len(main_df) * 0.8))
+    main_df_val = main_df.tail(int(len(main_df) * 0.2))
+    # main_df_val = main_df.head(int(len(main_df) * 0.2))
+    # main_df_train = main_df.tail(int(len(main_df) * 0.8))
 
     y_cols=["pat_id","lesion_num","study_0_or_1","Deauville","lab_path","mod_name"]#,"vol_in_mm3"
     # clinical_cols=["dre","psa","age"]
@@ -196,8 +202,8 @@ def classify_full():
     # chosen_y_col="isup"
     # chosen_y_col="isup_simple"
     chosen_y_col="Deauville"
-    # num_classes=2
-    num_classes=5
+    num_classes=2
+    # num_classes=5
 
     n_estimators=866#trial.suggest_int("n_estimators", 100,2000)   
     learning_rate=0.02639867572400997#trial.suggest_float("learning_rate", 0.00001,0.1)   

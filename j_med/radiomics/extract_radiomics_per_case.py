@@ -55,6 +55,14 @@ def get_extractor():
 #     extractor.disableFeatureClassByName('shape3D')``` I want to switch off 2D and 3D shape features However current code give error  ```'RadiomicsFeatureExtractor' object has no attribute 'disableFeatureClassByName'```
 
 
+def get_single_lesion(lesion_num,mask):
+    """
+    return boolean mask for single lesion
+    """
+    res= mask==lesion_num
+    if(np.sum(res)>10):
+        return res
+    return []
 def get_lesions_from_mask(mask):
     """
     return boolean masks for each lesion (so list of masks the length equal to number of inferred lesions)
@@ -62,7 +70,8 @@ def get_lesions_from_mask(mask):
     connected=sitk.GetArrayFromImage(sitk.ConnectedComponent(sitk.GetImageFromArray(mask.astype(int))))
     uniqq=np.unique(connected)
     uniqq= list(filter(lambda el:el>0,uniqq))
-    return list(map(lambda i: connected==i ,uniqq))
+    res= list(map(lambda i: get_single_lesion(i,connected) ,uniqq))
+    return list(filter(lambda el: len(el)>0,res))
 
 def save_image_to_temp(image,temp_dir,name,spacing):
     """
@@ -161,7 +170,6 @@ def extract_for_case(curr_row,extractor,min_voxels,im_dir):
     study_0_or_1= curr_row["study_0_or_1"]
     
     print(f"************** pat_id {pat_id} study_0_or_1 {study_0_or_1}")
-
     #check if we already have extracted features for this patient
     # if((not df_created) and (not no_pat_id)):
     #     selected_rows = res_csv[res_csv['pat_id'] == pat_id]
@@ -175,12 +183,17 @@ def extract_for_case(curr_row,extractor,min_voxels,im_dir):
 
     #get paths to the files from main folder
     reg_form="lin_transf"
-    path_curr_folder=f"{path_folder_files}/pat_{pat_id}/{reg_form}"
-    path_SUV= f"{path_curr_folder}/study_{study_0_or_1}_SUVS.nii.gz"
-    path_CT= f"{path_curr_folder}/study_{study_0_or_1}_ct_soft.nii.gz"
-    path_mask= f"{path_curr_folder}/study_{study_0_or_1}_tmtvNet_SEG.nii.gz"
+    
+    
+
+    path_curr_folder=f"{path_folder_files}/pat_{pat_id}_sudy_{study_0_or_1}"
+
+
+    path_SUV= f"{path_curr_folder}/pet_suvs_pat_{pat_id}_sudy_{study_0_or_1}.nii.gz"
+    path_CT= f"{path_curr_folder}/ct_soft_pat_{pat_id}_sudy_{study_0_or_1}.nii.gz"
+    path_mask= f"{path_curr_folder}/pat_{pat_id}_sudy_{study_0_or_1}_SEG.nii.gz"
     if(os.path.exists(path_SUV)==False or os.path.exists(path_CT)==False or os.path.exists(path_mask)==False):
-        print(f"path_SUV {os.path.exists(path_SUV)}  path_CT {os.path.exists(path_CT)} path_mask {os.path.exists(path_mask)}")
+        print(f"path_SUV {path_SUV} {os.path.exists(path_SUV)}  path_CT {os.path.exists(path_CT)} path_mask {os.path.exists(path_mask)}")
         return []
     #load the images
     img_SUV=sitk.ReadImage(path_SUV)
@@ -194,6 +207,8 @@ def extract_for_case(curr_row,extractor,min_voxels,im_dir):
 
     #we want to get the list of tuples where each tuples has 3 entries (key_name, inferred lesion number, single lesion boolean mask)
     list_bool_lesions= (f"mask_{pat_id}_{study_0_or_1}",  get_lesions_from_mask(sitk.GetArrayFromImage(img_mask)))
+    print("llllll ",len(list_bool_lesions))
+    
     # print(f"gggg {list(map(lambda el: el.shape ,list_bool_lesions[1]))}")
     # list_bool_lesions=list(itertools.chain(*list_bool_lesions))
     res=[]
@@ -205,37 +220,20 @@ def extract_for_case(curr_row,extractor,min_voxels,im_dir):
         pet=pet[:,20:-20,20:-20]
         ct=ct[:,20:-20,20:-20]
         summed=summed[:,20:-20,20:-20]
-
-
-        # with mp.Pool(processes = mp.cpu_count()) as pool:
-        #     res=pool.map(partial(extract_for_lesions,pet=pet,ct=ct,extractor=extractor,spacing=spacing,pat_id=pat_id,min_voxels=min_voxels
-        #                          ,Deauville=Deauville,im_dir=im_dir,study_0_or_1=study_0_or_1),list_bool_lesions)
-
-
-        # res=list(map(partial(extract_for_lesions,pet=pet,ct=ct,extractor=extractor,spacing=spacing,pat_id=pat_id,min_voxels=min_voxels
-        #                         ,Deauville=Deauville,im_dir=im_dir,study_0_or_1=study_0_or_1),list_bool_lesions))
-           
+         
         #### adding features from all lesions at once
         res.append(extract_for_lesions((f"mask_{pat_id}_{study_0_or_1}",1000,summed),pet=pet,ct=ct,extractor=extractor,spacing=spacing,pat_id=pat_id,min_voxels=min_voxels
                                  ,Deauville=Deauville,im_dir=im_dir,study_0_or_1=study_0_or_1))
         gc.collect()
-
-        ############3333
+        ############################
         res= list(filter(lambda el:len(el)>0,res))
-        # res= list(filter(lambda el:"original_shape_Maximum2DDiameterSlice_pet" in el.keys(),res))
-        # res= list(filter(lambda el:el["original_shape_Maximum2DDiameterSlice_pet"]!="" and el["original_shape_Maximum2DDiameterSlice_pet"]!=" ",res))
 
-        
         df_to_append=pd.DataFrame(res)
         for_df=df_to_append
-        print(f"ddddddf_to_append {len(df_to_append)} res {len(res)}")
+        # print(f"ddddddf_to_append {type(df_to_append)} res {res}")
         if(not df_created):
-            for_df=res_csv.append(df_to_append)
-
-        # print(for_df[1])
-        #flattening
-        # for_df=list(itertools.chain(*for_df))
-        # os.makedirs("/workspaces/konwersjaJsonData/explore",exist_ok=True)
+            # for_df=res_csv.append(df_to_append)
+            for_df=pd.concat([res_csv, df_to_append], ignore_index=True)
 
         pd.DataFrame(for_df).to_csv(csv_res_path)
 
@@ -264,9 +262,11 @@ alternatively we can construct simple graph where edges between lesions will ind
 extractor=get_extractor()
 
 
+new_output_preprocessed="/workspaces/pilot_lymphoma/data/new_preprocessed"
 
 path_deauvill_df="/workspaces/pilot_lymphoma/data/all_deauville_form.csv"
-path_folder_files="/root/data/prepared_registered"
+path_folder_files=new_output_preprocessed
+# path_folder_files="/root/data/prepared_registered"
 im_dir="/workspaces/pilot_lymphoma/data/for_radiomics_folder"
 
 deauvill_df=pd.read_csv(path_deauvill_df)

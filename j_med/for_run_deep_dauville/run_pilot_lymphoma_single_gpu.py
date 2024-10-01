@@ -308,8 +308,8 @@ def main_train(cfg):
           losses.append(loss)
           
         # checkpoints.save_checkpoint(f"{checkpoints_fold}/{jnp.mean(metr)}__{epoch}", jax_utils.unreplicate(state), step=step)
-        # shutil.rmtree(f"{checkpoints_fold}/now", ignore_errors=True)
-        # checkpoints.save_checkpoint(f"{checkpoints_fold}/now", state, step=step)
+        shutil.rmtree(f"{checkpoints_fold}/now", ignore_errors=True)
+        checkpoints.save_checkpoint(f"{checkpoints_fold}/now", state, step=step)
         
         for index in range(len(dataset_curr_val)) :
           curr_data_val=dataset_curr_val[index]
@@ -353,3 +353,6 @@ main_train(cfg)
 
 #lin registered is progression accuracy 0.833, 0.667, 0.833, 0.6, 0.8
 #general transform is progression accuracy 0.833, 0.667, 0.833, 0.6, 0.8
+
+
+# deep deauville acc around 0.7; 0.67;0.83; 0.75, 0.66

@@ -110,7 +110,7 @@ RUN python3 -m  pip install \
     # equinox \
     einops==0.6.0\
     torchio==0.18.87 \
-    jax-triton \
+    # jax-triton \
     opencv-python==4.7.0.68 \
     dm-pix==0.3.4 \
     visu3d==1.4.0 \

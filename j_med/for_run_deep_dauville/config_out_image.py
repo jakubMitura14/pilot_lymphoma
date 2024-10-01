@@ -6,10 +6,10 @@ from ml_collections import config_dict
 def get_cfg():
     cfg = config_dict.ConfigDict()
     # cfg.total_steps=8000
-    cfg.total_steps=1000
+    cfg.total_steps=400
 
-    cfg.learning_rate=0.00001
-    cfg.convolution_channels=20
+    cfg.learning_rate=0.0001
+    cfg.convolution_channels=18
     cfg.num_classes=2
     cfg.batch_size=2
 
